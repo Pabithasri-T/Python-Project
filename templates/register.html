@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Create Account – TruthLens{% endblock %}
+
+{% block body %}
+<div class="auth-page">
+  <!-- Left Panel -->
+  <div class="auth-panel auth-panel--brand">
+    <div class="brand-content">
+      <div class="brand-logo">
+        <div class="logo-icon">🔍</div>
+        <span class="logo-text">TruthLens</span>
+      </div>
+      <h1 class="brand-headline">Join the Fight<br /><span class="gradient-text">Against Misinformation.</span></h1>
+      <p class="brand-sub">Create your free account and start verifying news articles with our advanced machine learning
+        classifier in seconds.</p>
+      <ul class="feature-list">
+        <li><span class="feat-icon">🤖</span> ML-powered Logistic Regression model</li>
+        <li><span class="feat-icon">📊</span> Confidence scores for every prediction</li>
+        <li><span class="feat-icon">📋</span> Personal detection history dashboard</li>
+        <li><span class="feat-icon">🔐</span> Secure SHA-256 password hashing</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Right Panel -->
+  <div class="auth-panel auth-panel--form">
+    <div class="form-card">
+      <div class="form-card__header">
+        <h2>Create account</h2>
+        <p>Start detecting fake news for free</p>
+      </div>
+      <form method="POST" action="{{ url_for('register') }}" id="registerForm" novalidate>
+        <div class="field-group">
+          <label for="username" class="field-label">Username <span class="req">*</span></label>
+          <div class="field-wrap">
+            <span class="field-icon">👤</span>
+            <input type="text" id="username" name="username" class="field-input"
+              placeholder="Choose a username (min 3 chars)" autocomplete="username" required minlength="3" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="email" class="field-label">Email <span class="opt">(optional)</span></label>
+          <div class="field-wrap">
+            <span class="field-icon">✉️</span>
+            <input type="email" id="email" name="email" class="field-input" placeholder="your@email.com"
+              autocomplete="email" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="password" class="field-label">Password <span class="req">*</span></label>
+          <div class="field-wrap">
+            <span class="field-icon">🔒</span>
+            <input type="password" id="password" name="password" class="field-input" placeholder="At least 6 characters"
+              autocomplete="new-password" required minlength="6" />
+            <button type="button" class="field-toggle" id="togglePwd" aria-label="Toggle password">👁</button>
+          </div>
+          <div class="strength-bar" id="strengthBar">
+            <div class="strength-fill" id="strengthFill"></div>
+          </div>
+          <span class="strength-label" id="strengthLabel"></span>
+        </div>
+        <div class="field-group">
+          <label for="confirm_password" class="field-label">Confirm Password <span class="req">*</span></label>
+          <div class="field-wrap">
+            <span class="field-icon">🔒</span>
+            <input type="password" id="confirm_password" name="confirm_password" class="field-input"
+              placeholder="Repeat your password" autocomplete="new-password" required />
+          </div>
+          <span class="match-label" id="matchLabel"></span>
+        </div>
+        <button type="submit" class="btn btn--primary btn--full" id="registerBtn">
+          <span class="btn__text">Create Account</span>
+          <span class="btn__icon">→</span>
+        </button>
+      </form>
+      <div class="form-divider"><span>or</span></div>
+      <p class="form-card__footer">Already have an account? <a href="{{ url_for('login') }}" class="link">Sign in →</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const pwdInput = document.getElementById('password');
+  const confInput = document.getElementById('confirm_password');
+  const fill = document.getElementById('strengthFill');
+  const lbl = document.getElementById('strengthLabel');
+  const matchLbl = document.getElementById('matchLabel');
+
+  document.getElementById('togglePwd').addEventListener('click', function () {
+    const show = pwdInput.type === 'password';
+    pwdInput.type = show ? 'text' : 'password';
+    this.textContent = show ? '🙈' : '👁';
+  });
+
+  function getStrength(p) {
+    let s = 0;
+    if (p.length >= 6) s++;
+    if (p.length >= 10) s++;
+    if (/[A-Z]/.test(p)) s++;
+    if (/[0-9]/.test(p)) s++;
+    if (/[^A-Za-z0-9]/.test(p)) s++;
+    return s;
+  }
+
+  pwdInput.addEventListener('input', function () {
+    const s = getStrength(this.value);
+    const pct = (s / 5) * 100;
+    fill.style.width = pct + '%';
+    fill.style.background = s <= 1 ? '#ef4444' : s <= 2 ? '#f97316' : s <= 3 ? '#eab308' : '#22c55e';
+    lbl.textContent = s <= 1 ? 'Weak' : s <= 2 ? 'Fair' : s <= 3 ? 'Good' : 'Strong';
+    lbl.style.color = fill.style.background;
+  });
+
+  confInput.addEventListener('input', function () {
+    if (!this.value) { matchLbl.textContent = ''; return; }
+    const match = this.value === pwdInput.value;
+    matchLbl.textContent = match ? '✅ Passwords match' : '❌ Passwords do not match';
+    matchLbl.style.color = match ? '#22c55e' : '#ef4444';
+  });
+
+  document.getElementById('registerForm').addEventListener('submit', function (e) {
+    if (confInput.value !== pwdInput.value) {
+      e.preventDefault();
+      matchLbl.textContent = '❌ Passwords do not match';
+      matchLbl.style.color = '#ef4444';
+      return;
+    }
+    const btn = document.getElementById('registerBtn');
+    btn.innerHTML = '<span class="spinner"></span> Creating account…';
+    btn.disabled = true;
+  });
+</script>
+{% endblock %}

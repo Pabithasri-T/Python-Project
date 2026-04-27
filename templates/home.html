@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% block title %}Dashboard – TruthLens{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar__logo">
+      <div class="logo-icon">🔍</div>
+      <span class="logo-text">TruthLens</span>
+    </div>
+    <nav class="sidebar__nav">
+      <a href="{{ url_for('home') }}"   class="nav-item nav-item--active"><span class="nav-icon">🏠</span><span>Dashboard</span></a>
+      <a href="{{ url_for('detect') }}" class="nav-item"><span class="nav-icon">🔬</span><span>Detect News</span></a>
+    </nav>
+    <div class="sidebar__footer">
+      <div class="user-chip">
+        <div class="user-avatar">{{ session.username[0]|upper }}</div>
+        <div class="user-info">
+          <span class="user-name">{{ session.username }}</span>
+          <span class="user-role">Member</span>
+        </div>
+      </div>
+      <a href="{{ url_for('logout') }}" class="btn btn--ghost btn--full logout-btn" id="logoutBtn">
+        <span>🚪</span> Logout
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">☰</button>
+      <div class="topbar__title">
+        <h2>Dashboard</h2>
+        <span class="topbar__date" id="currentDate"></span>
+      </div>
+      <a href="{{ url_for('detect') }}" class="btn btn--primary btn--sm">+ Analyse News</a>
+    </header>
+
+    <!-- Stats Row -->
+    <div class="stats-row">
+      <div class="stat-card stat-card--total">
+        <div class="stat-card__icon">📊</div>
+        <div class="stat-card__body">
+          <span class="stat-card__num" data-target="{{ total }}">0</span>
+          <span class="stat-card__lbl">Total Analyses</span>
+        </div>
+      </div>
+      <div class="stat-card stat-card--real">
+        <div class="stat-card__icon">✅</div>
+        <div class="stat-card__body">
+          <span class="stat-card__num" data-target="{{ real_cnt }}">0</span>
+          <span class="stat-card__lbl">Real News Found</span>
+        </div>
+      </div>
+      <div class="stat-card stat-card--fake">
+        <div class="stat-card__icon">❌</div>
+        <div class="stat-card__body">
+          <span class="stat-card__num" data-target="{{ fake_cnt }}">0</span>
+          <span class="stat-card__lbl">Fake News Found</span>
+        </div>
+      </div>
+      <div class="stat-card stat-card--accuracy">
+        <div class="stat-card__icon">🎯</div>
+        <div class="stat-card__body">
+          <span class="stat-card__num">
+            {% if total > 0 %}{{ ((real_cnt / total) * 100)|round(1) }}%{% else %}—{% endif %}
+          </span>
+          <span class="stat-card__lbl">Real News Rate</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chart + Quick Action Row -->
+    <div class="mid-row">
+      <!-- Doughnut chart -->
+      <div class="card chart-card">
+        <div class="card__header">
+          <h3>Detection Breakdown</h3>
+        </div>
+        <div class="donut-wrap">
+          {% if total > 0 %}
+            <svg class="donut" viewBox="0 0 120 120">
+              {% set real_pct = (real_cnt / total * 100)|round(1) %}
+              {% set fake_pct = (fake_cnt / total * 100)|round(1) %}
+              {% set r = 45 %}
+              {% set circ = 2 * 3.14159 * r %}
+              {% set real_dash = (real_cnt / total) * circ %}
+              {% set fake_dash = (fake_cnt / total) * circ %}
+              <circle cx="60" cy="60" r="{{ r }}" fill="none" stroke="#1e293b" stroke-width="18"/>
+              <circle cx="60" cy="60" r="{{ r }}" fill="none"
+                stroke="#22c55e" stroke-width="18"
+                stroke-dasharray="{{ real_dash }} {{ circ }}"
+                stroke-dashoffset="{{ circ * 0.25 }}"
+                class="donut-seg donut-seg--real"/>
+              <circle cx="60" cy="60" r="{{ r }}" fill="none"
+                stroke="#ef4444" stroke-width="18"
+                stroke-dasharray="{{ fake_dash }} {{ circ }}"
+                stroke-dashoffset="{{ circ * 0.25 - real_dash }}"
+                class="donut-seg donut-seg--fake"/>
+              <text x="60" y="55" text-anchor="middle" class="donut-label-num">{{ total }}</text>
+              <text x="60" y="70" text-anchor="middle" class="donut-label-sub">Total</text>
+            </svg>
+            <div class="donut-legend">
+              <div class="legend-item"><span class="legend-dot legend-dot--real"></span> Real <b>{{ real_pct }}%</b></div>
+              <div class="legend-item"><span class="legend-dot legend-dot--fake"></span> Fake <b>{{ fake_pct }}%</b></div>
+            </div>
+          {% else %}
+            <div class="empty-chart">
+              <span>📭</span>
+              <p>No data yet.<br/>Run your first analysis!</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Quick action card -->
+      <div class="card quick-action-card">
+        <div class="card__header"><h3>Quick Analyse</h3></div>
+        <div class="quick-action-body">
+          <div class="qa-icon">🔬</div>
+          <p>Paste any news article text to instantly check if it's real or fabricated using our AI model.</p>
+          <a href="{{ url_for('detect') }}" class="btn btn--primary btn--full">
+            Start Detection →
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent History -->
+    <div class="card history-card">
+      <div class="card__header">
+        <h3>Recent Analyses</h3>
+        <a href="{{ url_for('detect') }}" class="card__action">+ New</a>
+      </div>
+      {% if history %}
+        <div class="table-wrap">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>News Snippet</th>
+                <th>Result</th>
+                <th>Confidence</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in history %}
+              <tr>
+                <td class="td-num">{{ loop.index }}</td>
+                <td class="td-text">{{ row.news_text[:90] }}{% if row.news_text|length > 90 %}…{% endif %}</td>
+                <td>
+                  <span class="badge badge--{{ row.result|lower }}">
+                    {% if row.result == 'FAKE' %}❌{% else %}✅{% endif %} {{ row.result }}
+                  </span>
+                </td>
+                <td>
+                  <div class="conf-bar-wrap">
+                    <div class="conf-bar" style="--pct:{{ row.confidence }}%;--color:{% if row.result == 'FAKE' %}#ef4444{% else %}#22c55e{% endif %}"></div>
+                    <span class="conf-val">{{ row.confidence }}%</span>
+                  </div>
+                </td>
+                <td class="td-date">{{ row.created[:16] }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <span>🕵️</span>
+          <p>No analyses yet. <a href="{{ url_for('detect') }}">Run your first check →</a></p>
+        </div>
+      {% endif %}
+    </div>
+  </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Set date
+  document.getElementById('currentDate').textContent =
+    new Date().toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+  // Animated counters
+  document.querySelectorAll('.stat-card__num[data-target]').forEach(el => {
+    const target = parseInt(el.dataset.target) || 0;
+    if (target === 0) { el.textContent = '0'; return; }
+    let current = 0;
+    const step = Math.ceil(target / 40);
+    const timer = setInterval(() => {
+      current = Math.min(current + step, target);
+      el.textContent = current;
+      if (current >= target) clearInterval(timer);
+    }, 30);
+  });
+
+  // Sidebar toggle
+  document.getElementById('sidebarToggle').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('sidebar--open');
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %}Detect Fake News – TruthLens{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar__logo">
+      <div class="logo-icon">🔍</div>
+      <span class="logo-text">TruthLens</span>
+    </div>
+    <nav class="sidebar__nav">
+      <a href="{{ url_for('home') }}"   class="nav-item"><span class="nav-icon">🏠</span><span>Dashboard</span></a>
+      <a href="{{ url_for('detect') }}" class="nav-item nav-item--active"><span class="nav-icon">🔬</span><span>Detect News</span></a>
+    </nav>
+    <div class="sidebar__footer">
+      <div class="user-chip">
+        <div class="user-avatar">{{ session.username[0]|upper }}</div>
+        <div class="user-info">
+          <span class="user-name">{{ session.username }}</span>
+          <span class="user-role">Member</span>
+        </div>
+      </div>
+      <a href="{{ url_for('logout') }}" class="btn btn--ghost btn--full logout-btn">
+        <span>🚪</span> Logout
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <header class="topbar">
+      <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">☰</button>
+      <div class="topbar__title">
+        <h2>News Detector</h2>
+        <span class="topbar__sub">Powered by Logistic Regression + TF-IDF</span>
+      </div>
+      <a href="{{ url_for('home') }}" class="btn btn--ghost btn--sm">← Dashboard</a>
+    </header>
+
+    <div class="detect-grid">
+      <!-- Input Card -->
+      <div class="card detect-input-card">
+        <div class="card__header">
+          <h3>📰 Paste News Content</h3>
+          <span class="model-badge">🤖 ML Model Active</span>
+        </div>
+
+        <form method="POST" action="{{ url_for('detect') }}" id="detectForm">
+          <div class="textarea-wrap">
+            <textarea
+              id="newsText"
+              name="news_text"
+              class="news-textarea"
+              placeholder="Paste the full news article, headline, or paragraph here…&#10;&#10;Example: 'Scientists discover that drinking coffee reverses ageing…'"
+              rows="10"
+              required
+            >{{ news_text }}</textarea>
+            <div class="textarea-footer">
+              <span class="char-count" id="charCount">0 characters</span>
+              <button type="button" class="clear-btn" id="clearBtn" title="Clear text">✕ Clear</button>
+            </div>
+          </div>
+
+          <div class="detect-tips">
+            <div class="tip"><span>💡</span> Paste at least 20 characters for an accurate result</div>
+            <div class="tip"><span>📄</span> Full articles give better predictions than single sentences</div>
+          </div>
+
+          <button type="submit" class="btn btn--primary btn--full btn--lg" id="detectBtn">
+            <span class="btn__text">🔬 Analyse Now</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Result Card -->
+      <div class="card result-card {% if result %}result-card--visible{% endif %}" id="resultCard">
+        {% if result %}
+          <div class="result-hero result-hero--{{ result|lower }}">
+            <div class="result-icon-wrap">
+              <div class="result-icon result-icon--{{ result|lower }}">
+                {% if result == 'FAKE' %}❌{% else %}✅{% endif %}
+              </div>
+            </div>
+            <h2 class="result-verdict result-verdict--{{ result|lower }}">
+              {% if result == 'FAKE' %}FAKE NEWS{% else %}REAL NEWS{% endif %}
+            </h2>
+            <p class="result-sub">
+              {% if result == 'FAKE' %}
+                Our model identified this content as likely fabricated or misleading.
+              {% else %}
+                Our model indicates this content appears to be credible and authentic.
+              {% endif %}
+            </p>
+          </div>
+
+          <!-- Confidence Meter -->
+          <div class="confidence-section">
+            <div class="conf-header">
+              <span class="conf-title">Confidence Score</span>
+              <span class="conf-pct conf-pct--{{ result|lower }}">{{ confidence }}%</span>
+            </div>
+            <div class="conf-track">
+              <div
+                class="conf-fill conf-fill--{{ result|lower }}"
+                style="width: 0%"
+                data-width="{{ confidence }}%"
+                id="confFill">
+              </div>
+            </div>
+            <div class="conf-scale">
+              <span>0%</span><span>50%</span><span>100%</span>
+            </div>
+          </div>
+
+          <!-- Analysed Text Preview -->
+          <div class="analysed-preview">
+            <div class="preview-header">📝 Analysed Text</div>
+            <p class="preview-text">{{ news_text[:300] }}{% if news_text|length > 300 %}…{% endif %}</p>
+          </div>
+
+          <!-- Action buttons -->
+          <div class="result-actions">
+            <button onclick="window.location.reload()" class="btn btn--ghost">🔄 New Analysis</button>
+            <a href="{{ url_for('home') }}" class="btn btn--outline">📊 View Dashboard</a>
+          </div>
+
+        {% else %}
+          <!-- Placeholder state -->
+          <div class="result-placeholder">
+            <div class="placeholder-icon">🕵️</div>
+            <h3>Analysis Results</h3>
+            <p>Paste your news content on the left and click <strong>Analyse Now</strong> to see whether it's real or fake.</p>
+            <div class="how-it-works">
+              <div class="step"><span class="step-num">1</span><span>Paste news text</span></div>
+              <div class="step-arrow">→</div>
+              <div class="step"><span class="step-num">2</span><span>TF-IDF vectorises text</span></div>
+              <div class="step-arrow">→</div>
+              <div class="step"><span class="step-num">3</span><span>Model predicts</span></div>
+              <div class="step-arrow">→</div>
+              <div class="step"><span class="step-num">4</span><span>Result shown</span></div>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Example Articles -->
+    <div class="card examples-card">
+      <div class="card__header"><h3>🧪 Try These Examples</h3></div>
+      <div class="examples-grid">
+        <button class="example-btn example-btn--fake" onclick="fillExample(this)" data-text="SHOCKING: Scientists confirm 5G towers are secretly controlling human brains through fluoride in tap water. Government refuses to comment on this bombshell revelation! Share before they delete this!">
+          <span class="ex-badge">❌ Fake</span>
+          <p>5G towers controlling human brains through fluoride…</p>
+        </button>
+        <button class="example-btn example-btn--real" onclick="fillExample(this)" data-text="The Federal Reserve raised interest rates by 25 basis points on Wednesday, citing persistent inflation concerns and a tight labour market in its quarterly policy statement released to the public.">
+          <span class="ex-badge">✅ Real</span>
+          <p>Federal Reserve raises interest rates citing inflation…</p>
+        </button>
+        <button class="example-btn example-btn--fake" onclick="fillExample(this)" data-text="MIRACLE CURE doctors don't want you to know: drinking bleach mixed with lemon juice cures cancer in 3 days. Big Pharma is suppressing the truth and paying doctors to stay silent about this amazing discovery!">
+          <span class="ex-badge">❌ Fake</span>
+          <p>Miracle cure Big Pharma doesn't want you to know…</p>
+        </button>
+        <button class="example-btn example-btn--real" onclick="fillExample(this)" data-text="NASA's Artemis programme successfully completed a critical heat shield test on Tuesday ahead of the planned crewed lunar orbit mission currently scheduled for late 2025, officials confirmed.">
+          <span class="ex-badge">✅ Real</span>
+          <p>NASA Artemis completes critical heat shield test…</p>
+        </button>
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Character counter
+  const textarea  = document.getElementById('newsText');
+  const charCount = document.getElementById('charCount');
+
+  function updateCount() {
+    const len = textarea.value.length;
+    charCount.textContent = len + ' character' + (len === 1 ? '' : 's');
+    charCount.style.color = len < 20 ? '#ef4444' : '#94a3b8';
+  }
+  textarea.addEventListener('input', updateCount);
+  updateCount();
+
+  // Clear button
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    textarea.value = '';
+    updateCount();
+    textarea.focus();
+  });
+
+  // Loading state on submit
+  document.getElementById('detectForm').addEventListener('submit', function () {
+    const btn = document.getElementById('detectBtn');
+    btn.innerHTML = '<span class="spinner"></span> Analysing…';
+    btn.disabled = true;
+  });
+
+  // Sidebar toggle
+  document.getElementById('sidebarToggle').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('sidebar--open');
+  });
+
+  // Animate confidence bar
+  document.addEventListener('DOMContentLoaded', () => {
+    const fill = document.getElementById('confFill');
+    if (fill) {
+      setTimeout(() => {
+        fill.style.transition = 'width 1.2s cubic-bezier(0.4,0,0.2,1)';
+        fill.style.width = fill.dataset.width;
+      }, 200);
+    }
+  });
+
+  // Fill example text
+  function fillExample(btn) {
+    textarea.value = btn.dataset.text;
+    updateCount();
+    textarea.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    textarea.focus();
+  }
+</script>
+{% endblock %}

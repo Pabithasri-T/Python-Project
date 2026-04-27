@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}TruthLens – Fake News Detector{% endblock %}</title>
+  <meta name="description" content="AI-powered fake news detection system. Instantly verify news authenticity with machine learning." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="toast-container" id="toastContainer">
+      {% for category, message in messages %}
+        <div class="toast toast--{{ category }}" role="alert">
+          <span class="toast__icon">
+            {% if category == 'success' %}✅{% elif category == 'error' %}❌{% elif category == 'warning' %}⚠️{% else %}ℹ️{% endif %}
+          </span>
+          <span class="toast__msg">{{ message }}</span>
+          <button class="toast__close" onclick="this.parentElement.remove()">×</button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+{% block body %}{% endblock %}
+
+<script>
+  // Auto-dismiss toasts after 4 s
+  setTimeout(() => {
+    document.querySelectorAll('.toast').forEach(t => {
+      t.style.animation = 'slideOut 0.4s ease forwards';
+      setTimeout(() => t.remove(), 400);
+    });
+  }, 4000);
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
